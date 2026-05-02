@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Profile</title>
+    <style>
+      :root {
+        font-family: system-ui, sans-serif;
+        line-height: 1.5;
+        max-width: 40rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      button {
+        margin-top: 1rem;
+        margin-right: 0.5rem;
+        padding: 0.5rem 1rem;
+        cursor: pointer;
+      }
+      .muted {
+        color: #555;
+        font-size: 0.9rem;
+      }
+      .card {
+        background: #f4f4f4;
+        padding: 1rem 1.25rem;
+        border-radius: 8px;
+        margin: 1rem 0;
+      }
+      dl {
+        margin: 0;
+      }
+      dt {
+        font-weight: 600;
+        margin-top: 0.75rem;
+      }
+      dt:first-child {
+        margin-top: 0;
+      }
+      dd {
+        margin: 0.25rem 0 0;
+      }
+      .err {
+        color: #b00020;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "amazon-cognito-identity-js": "https://esm.sh/amazon-cognito-identity-js@6.3.12"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <h1>Profile</h1>
+
+    <div id="signedOut" hidden>
+      <p>Sign in first so we can send a token to the API.</p>
+      <p>
+        <a href="index.html">Home</a>
+      </p>
+    </div>
+
+    <div id="content" hidden>
+      <p class="muted">Loaded from your API Gateway profile endpoint.</p>
+      <div class="card">
+        <dl>
+          <dt>Email</dt>
+          <dd id="email">—</dd>
+          <dt>Username</dt>
+          <dd id="username">—</dd>
+          <dt>Signup date</dt>
+          <dd id="signupDate">—</dd>
+        </dl>
+        <p id="loadErr" class="err" hidden></p>
+      </div>
+      <button type="button" id="signOut">Log out</button>
+      <p><a href="index.html">Home</a></p>
+    </div>
+
+    <script type="module">
+      import { getSession } from "./js/auth.js";
+      import {
+        getAccessToken,
+        getIdToken,
+        fetchProfileFromApi,
+      } from "./js/hosted-ui-auth.js";
+      import { signOutRedirect } from "./js/main.js";
+
+      async function bearerToken() {
+        let t = getAccessToken() || getIdToken();
+        if (t) return t;
+        const s = await getSession();
+        return s?.session?.getAccessToken()?.getJwtToken() ?? null;
+      }
+
+      const token = await bearerToken();
+      const signedOut = document.getElementById("signedOut");
+      const content = document.getElementById("content");
+
+      if (!token) {
+        signedOut.hidden = false;
+      } else {
+        content.hidden = false;
+        const loadErr = document.getElementById("loadErr");
+        try {
+          const data = await fetchProfileFromApi(token);
+          document.getElementById("email").textContent = data.email ?? "—";
+          document.getElementById("username").textContent =
+            data.username ?? "—";
+          document.getElementById("signupDate").textContent =
+            data.signupDate ?? "—";
+        } catch (e) {
+          loadErr.textContent = String(e.message || e);
+          loadErr.hidden = false;
+        }
+
+        document.getElementById("signOut").addEventListener("click", () => {
+          signOutRedirect();
+        });
+      }
+    </script>
+  </body>
+</html>

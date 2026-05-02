@@ -1,0 +1,11 @@
+{
+  "name": "cognito-spa-demo",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "serve": "npx --yes serve . -p 8080"
+  },
+  "dependencies": {
+    "amazon-cognito-identity-js": "^6.3.12"
+  }
+}

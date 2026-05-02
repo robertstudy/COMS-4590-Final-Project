@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cognito SPA — Home</title>
+    <style>
+      :root {
+        font-family: system-ui, sans-serif;
+        line-height: 1.5;
+        max-width: 42rem;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      a {
+        margin-right: 1rem;
+      }
+      button {
+        margin: 0.25rem 0.5rem 0.25rem 0;
+        padding: 0.5rem 1rem;
+        cursor: pointer;
+      }
+      .muted {
+        color: #555;
+        font-size: 0.9rem;
+      }
+      code {
+        font-size: 0.85em;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "amazon-cognito-identity-js": "https://esm.sh/amazon-cognito-identity-js@6.3.12"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <h1>AWS Cognito SPA Demo</h1>
+    
+    <p>
+      <a href="signin.html">Sign in</a>
+      <a href="signup.html">Sign up</a>
+    </p>
+
+    <p id="status" class="muted"></p>
+
+    <script type="module">
+      import {
+        buildHostedLoginUrl,
+        buildHostedSignupUrl,
+        consumeTokensFromHash,
+        isHostedSignedIn,
+        getIdToken,
+      } from "./js/hosted-ui-auth.js";
+      import { getSession } from "./js/auth.js";
+
+      if (consumeTokensFromHash()) {
+        window.location.replace(
+          new URL("profile.html", window.location.href).href,
+        );
+      } else {
+        document.getElementById("btnHostedLogin").addEventListener("click", () => {
+          window.location.href = buildHostedLoginUrl();
+        });
+        document.getElementById("btnHostedSignup").addEventListener("click", () => {
+          window.location.href = buildHostedSignupUrl();
+        });
+
+        const status = document.getElementById("status");
+        const parts = [];
+        if (isHostedSignedIn()) {
+          parts.push("Hosted UI tokens in session (open Profile for API data).");
+        }
+        const data = await getSession();
+        if (data) {
+          const email =
+            data.session.getIdToken().decodePayload()?.email ?? "Signed in";
+          parts.push(`SRP session: ${email}.`);
+        }
+        if (parts.length) status.textContent = parts.join(" ");
+      }
+    </script>
+  </body>
+</html>
